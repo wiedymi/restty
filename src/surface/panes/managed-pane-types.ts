@@ -5,6 +5,7 @@ import type {
   ResttyPaneStyleOptions,
   ResttyPaneStylesOptions,
   ResttyPaneWithManagedRuntime,
+  ResttyPaneWithRuntime,
 } from "./types";
 import type { ResttyRuntimeServicesConfig, ResttyTerminalConfig } from "../../runtime/core/config";
 import type { ResttyRuntimeSession } from "../../runtime/core/resources";
