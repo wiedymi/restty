@@ -14,6 +14,8 @@ This project follows SemVer. While restty is pre-1.0, breaking public API change
 
 ### Fixes
 
+- Published TypeScript declarations resolve under NodeNext and Node16, including the headless and xterm subpaths.
+
 ### Internal
 
 ### Playground

@@ -1,3 +1,4 @@
+import type { ResttyPaneSplitDirection } from "./panes/types";
 import type { ResttyFontInput, ResttyShaderStage } from "../runtime/core/models";
 import type {
   ResttyManagedPaneManager,

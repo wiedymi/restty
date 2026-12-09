@@ -111,7 +111,7 @@ export class ResttyPaneHandle implements ResttyPaneApi {
     this.resolvePane().setFontHinting(value);
   }
 
-  setFontHintTarget(value: ResttyFontHintTarget): void {
+  setFontHintTarget(value: Parameters<ResttyRuntimeTerminalApi["setFontHintTarget"]>[0]): void {
     this.resolvePane().setFontHintTarget(value);
   }
 
@@ -119,7 +119,10 @@ export class ResttyPaneHandle implements ResttyPaneApi {
     return this.resolvePane().setFonts(fonts);
   }
 
-  applyTheme(theme: GhosttyTheme, sourceLabel?: string): void {
+  applyTheme(
+    theme: Parameters<ResttyRuntimeTerminalApi["applyTheme"]>[0],
+    sourceLabel?: string,
+  ): void {
     this.resolvePane().applyTheme(theme, sourceLabel);
   }
 
@@ -151,11 +154,11 @@ export class ResttyPaneHandle implements ResttyPaneApi {
     return this.resolvePane().isPtyConnected();
   }
 
-  setMouseMode(value: MouseMode): void {
+  setMouseMode(value: Parameters<ResttyRuntimeInteractionApi["setMouseMode"]>[0]): void {
     this.resolvePane().setMouseMode(value);
   }
 
-  getMouseStatus(): ReturnType<InputHandler["getMouseStatus"]> {
+  getMouseStatus(): ReturnType<ResttyRuntimeInteractionApi["getMouseStatus"]> {
     return this.resolvePane().getMouseStatus();
   }
 
@@ -187,7 +190,7 @@ export class ResttyPaneHandle implements ResttyPaneApi {
     this.resolvePane().searchPrevious();
   }
 
-  getSearchState(): ResttySearchState {
+  getSearchState(): ReturnType<ResttyRuntimeSearchApi["getState"]> {
     return this.resolvePane().getSearchState();
   }
 
@@ -235,11 +238,11 @@ export class ResttyPaneHandle implements ResttyPaneApi {
     this.searchUiOps.setStyleOptions(options);
   }
 
-  setShaderStages(stages: ResttyShaderStage[]): void {
+  setShaderStages(stages: Parameters<ResttyRuntimeRenderApi["setShaderStages"]>[0]): void {
     this.resolvePane().setShaderStages(stages);
   }
 
-  getShaderStages(): ResttyShaderStage[] {
+  getShaderStages(): ReturnType<ResttyRuntimeRenderApi["getShaderStages"]> {
     return this.resolvePane().getShaderStages();
   }
 }

@@ -43,7 +43,11 @@ jobs:
       - name: Build library
         run: |
           bun run build:lib
+          bun run build:esm
           bun run build:types
+
+      - name: Check packed declarations
+        run: bun run test:package-types
 
       - name: Run tests
         run: bun run test:ci
