@@ -7,10 +7,10 @@ import { createResttyPaneManager } from "restty/internal/surface";
 import { Terminal } from "restty/xterm";
 
 // Assignments to an incompatible type must fail, even with skipLibCheck.
-const version: number = RESTTY_PLUGIN_API_VERSION;
-const sameVersion: typeof version = esmVersion;
+export const version: number = RESTTY_PLUGIN_API_VERSION;
+export const aliasedVersion: number = esmVersion;
 // @ts-expect-error Restty must not expose its version as any.
-export const invalidVersion: symbol = sameVersion;
+export const invalidVersion: symbol = RESTTY_PLUGIN_API_VERSION;
 // @ts-expect-error The ESM alias must also retain its declaration types.
 export const invalidEsmVersion: symbol = esmVersion;
 
