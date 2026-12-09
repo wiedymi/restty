@@ -20,6 +20,12 @@ This project follows SemVer. While restty is pre-1.0, breaking public API change
 
 ### Docs
 
+## [0.3.2] - 2026-12-09
+
+### Fixes
+
+- Draw Braille glyphs as evenly spaced square dots, matching Ghostty. Fall back to a font glyph when the cell is too small for the dot grid.
+
 ## [0.3.1] - 2026-12-09
 
 ### Fixes
