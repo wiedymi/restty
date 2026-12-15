@@ -1,3 +1,4 @@
+import type { CursorCell } from "./render-tick-cursor";
 import type { FontEntry } from "../../fonts";
 import type { Color, WebGLState } from "../../renderer";
 import type { CursorInfo, RenderState, ResttyWasmExports } from "../../wasm";
@@ -80,8 +81,6 @@ export type WebGLTickDeps = SharedTickDeps & {
   lastRenderState: RenderState | null;
 };
 
-export type WebGLCursorCell = { row: number; col: number; wide: boolean };
-
 export type WebGLTickContext = {
   deps: WebGLTickDeps;
   state: WebGLState;
@@ -105,9 +104,8 @@ export type WebGLTickContext = {
   useLinearBlending: boolean;
   useLinearCorrection: boolean;
   blinkVisible: boolean;
-  cursorPos: CursorPosition | null;
   cursorStyle: number | null;
-  cursorCell: WebGLCursorCell | null;
+  cursorCell: CursorCell | null;
   cursorImeAnchor: { row: number; col: number } | null;
   cellW: number;
   cellH: number;

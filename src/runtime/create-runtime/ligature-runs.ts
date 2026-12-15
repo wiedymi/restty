@@ -1,13 +1,9 @@
+import type { CursorCell } from "./render-tick-cursor";
+
 type CellCluster = {
   cp: number;
   text: string;
   span: number;
-};
-
-type CursorCell = {
-  row: number;
-  col: number;
-  wide: boolean;
 };
 
 type ResolveLigatureRunOptions = {

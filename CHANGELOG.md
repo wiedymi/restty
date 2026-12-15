@@ -14,6 +14,7 @@ This project follows SemVer. While restty is pre-1.0, breaking public API change
 
 ### Fixes
 
+- Cover both cells of a wide glyph when the cursor is on its leading cell in WebGL2 and WebGPU.
 - Preserve the terminal grid when a hidden or detached canvas has no measurable size.
 
 ### Internal

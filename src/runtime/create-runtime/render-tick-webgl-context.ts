@@ -1,3 +1,4 @@
+import { resolveCursorCell } from "./render-tick-cursor";
 import type { Color, WebGLState } from "../../renderer";
 import { fallbackEmScale } from "../../fonts";
 import type { GlyphConstraintMeta } from "../fonts/atlas-builder";
@@ -144,17 +145,8 @@ export function buildWebGLTickContext(
         blinkVisible,
       })
     : null;
-  let cursorCell: { row: number; col: number; wide: boolean } | null = null;
-  if (cursorStyle !== null && cursorPos) {
-    let col = cursorPos.col;
-    const row = cursorPos.row;
-    let wideCell = false;
-    if (cursorPos.wideTail && col > 0) {
-      col -= 1;
-      wideCell = true;
-    }
-    cursorCell = { row, col, wide: wideCell };
-  }
+  const cursorCell =
+    cursorStyle !== null && cursorPos ? resolveCursorCell(cursorPos, render) : null;
   let imeCursorPos = cursorPos;
   if (
     cursor?.visible === 0 &&
@@ -358,7 +350,6 @@ export function buildWebGLTickContext(
     useLinearBlending,
     useLinearCorrection,
     blinkVisible,
-    cursorPos,
     cursorStyle,
     cursorCell,
     cursorImeAnchor,
