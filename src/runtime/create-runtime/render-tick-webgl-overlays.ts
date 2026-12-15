@@ -7,7 +7,6 @@ export function populateWebGLOverlays(ctx: WebGLTickContext) {
     rows,
     cols,
     cursor,
-    cursorPos,
     cursorStyle,
     cursorCell,
     cursorImeAnchor,
@@ -183,14 +182,9 @@ export function populateWebGLOverlays(ctx: WebGLTickContext) {
     }
   }
 
-  if (cursorStyle !== null && cursorPos) {
-    let cursorCol = cursorPos.col;
-    let cursorRow = cursorPos.row;
-    let cursorWidth = cellW;
-    if (cursorPos.wideTail && cursorCol > 0) {
-      cursorCol -= 1;
-      cursorWidth = cellW * 2;
-    }
+  if (cursorStyle !== null && cursorCell) {
+    const { col: cursorCol, row: cursorRow } = cursorCell;
+    const cursorWidth = cursorCell.wide ? cellW * 2 : cellW;
     if (cursorRow < rows && cursorCol < cols) {
       const x = cursorCol * cellW;
       const y = cursorRow * cellH;

@@ -83,6 +83,9 @@ export function createLifecycleCanvasHandlers(deps: LifecycleThemeSizeDeps) {
     const canvas = deps.getCanvas();
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
+    // A hidden or detached canvas has no layout box. Even a forced refresh
+    // must not reflow the terminal into a temporary one-cell grid.
+    if (rect.width <= 0 || rect.height <= 0) return;
     const nextWidth = Math.max(1, Math.floor(rect.width * dpr));
     const nextHeight = Math.max(1, Math.floor(rect.height * dpr));
     const sizeChanged =

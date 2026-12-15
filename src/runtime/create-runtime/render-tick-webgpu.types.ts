@@ -1,3 +1,4 @@
+import type { CursorCell } from "./render-tick-cursor";
 import type { FontEntry, FontManagerState } from "../../fonts";
 import type { NerdConstraint } from "../../fonts/nerd-constraints";
 import type { Color, WebGPUState } from "../../renderer";
@@ -407,7 +408,7 @@ export type CollectWebGPUCellPassParams = {
   underlineOffsetPx: number;
   underlineThicknessPx: number;
   cursorBlock: boolean;
-  cursorCell: { row: number; col: number; wide: boolean } | null;
+  cursorCell: CursorCell | null;
   blinkVisible: boolean;
   defaultBg: Color;
 };
@@ -418,7 +419,7 @@ export type AugmentWebGPUFrameParams = {
   frame: WebGPUFrame;
   cursor: RenderState["cursor"];
   cursorImeAnchor: { row: number; col: number } | null;
-  cursorCell: { row: number; col: number; wide: boolean } | null;
+  cursorCell: CursorCell | null;
   cols: number;
   cellW: number;
   cellH: number;
@@ -440,7 +441,7 @@ export type DrawWebGPUFrameParams = {
   state: WebGPUState;
   frame: WebGPUFrame;
   cursor: RenderState["cursor"];
-  cursorPos: CursorPosition | null;
+  cursorCell: CursorCell | null;
   cursorStyle: number | null;
   rows: number;
   cols: number;
