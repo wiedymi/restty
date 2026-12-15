@@ -14,6 +14,8 @@ This project follows SemVer. While restty is pre-1.0, breaking public API change
 
 ### Fixes
 
+- Preserve the terminal grid when a hidden or detached canvas has no measurable size.
+
 ### Internal
 
 ### Playground
