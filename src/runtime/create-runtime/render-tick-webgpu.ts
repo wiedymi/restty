@@ -1,3 +1,4 @@
+import { cursorSpan } from "./render-tick-cursor";
 import type { WebGPUState } from "../../renderer";
 import { collectWebGPUCellPass } from "./render-tick-webgpu-cell-pass";
 import { drawWebGPUFrame } from "./render-tick-webgpu-draw-pass";
@@ -117,17 +118,7 @@ export function tickWebGPU(deps: RuntimeTickDeps, state: WebGPUState) {
         blinkVisible,
       })
     : null;
-  let cursorCell: { row: number; col: number; wide: boolean } | null = null;
-  if (cursorStyle !== null && cursorPos) {
-    let col = cursorPos.col;
-    const row = cursorPos.row;
-    let wideCell = false;
-    if (cursorPos.wideTail && col > 0) {
-      col -= 1;
-      wideCell = true;
-    }
-    cursorCell = { row, col, wide: wideCell };
-  }
+  const cursorCell = cursorStyle === null ? null : cursorSpan(render, cursorPos);
   let imeCursorPos = cursorPos;
   if (
     cursor?.visible === 0 &&
@@ -231,7 +222,7 @@ export function tickWebGPU(deps: RuntimeTickDeps, state: WebGPUState) {
     state,
     frame,
     cursor,
-    cursorPos,
+    cursorCell,
     cursorStyle,
     rows,
     cols,

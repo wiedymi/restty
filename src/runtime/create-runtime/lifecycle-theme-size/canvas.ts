@@ -2,6 +2,7 @@ import type { CanvasStateSnapshot, LifecycleThemeSizeDeps } from "./types";
 
 export function createLifecycleCanvasHandlers(deps: LifecycleThemeSizeDeps) {
   let sizeRaf = 0;
+  let pendingRefresh = false;
   let savedCanvasState: CanvasStateSnapshot | null = null;
 
   function saveCanvasState(): void {
@@ -83,11 +84,17 @@ export function createLifecycleCanvasHandlers(deps: LifecycleThemeSizeDeps) {
     const canvas = deps.getCanvas();
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      // A font change can require a new grid even if the canvas returns at the same size.
+      pendingRefresh ||= force;
+      return;
+    }
     const nextWidth = Math.max(1, Math.floor(rect.width * dpr));
     const nextHeight = Math.max(1, Math.floor(rect.height * dpr));
     const sizeChanged =
       nextWidth !== canvas.width || nextHeight !== canvas.height || dpr !== deps.getCurrentDpr();
-    if (!sizeChanged && !force) return;
+    if (!sizeChanged && !force && !pendingRefresh) return;
+    pendingRefresh = false;
     canvas.width = nextWidth;
     canvas.height = nextHeight;
     deps.setCurrentDpr(dpr);
