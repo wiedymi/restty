@@ -16,6 +16,7 @@ This project follows SemVer. While restty is pre-1.0, breaking public API change
 
 - Keep the grid stable while hidden and apply deferred sizing when the canvas becomes visible.
 - Draw the cursor across both cells of wide characters in WebGL2 and WebGPU.
+- Limit how much of an unfinished CSI or OSC sequence is buffered, and resume output after a cancelled or oversized one.
 
 ### Internal
 
