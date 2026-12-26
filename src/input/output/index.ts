@@ -41,7 +41,7 @@ function applyTextToCursorHint(cursor: CursorPosition, text: string, cols: numbe
       cursor.col = 1;
       continue;
     }
-    if (code === 0x0a) {
+    if (code === 0x0a || code === 0x0b || code === 0x0c) {
       cursor.row += 1;
       continue;
     }

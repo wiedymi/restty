@@ -417,6 +417,19 @@ test("output filter preserves C0 controls inside a cancelled CSI", () => {
   expect(replies).toEqual(["\x1b[2;4R"]);
 });
 
+test("output filter counts VT and FF like the terminal core", async () => {
+  for (const [input, output, reply] of [
+    ["ab\x0bc\x0cd\x1b[6n", "ab\x0bc\x0cd", "\x1b[3;5R"],
+    ["ab\x1b[1\x0b\x18c\x1b[6n", "ab\x18\x0bc", "\x1b[2;4R"],
+    ["ab\x1b[1\x0c\x1ac\x1b[6n", "ab\x18\x0cc", "\x1b[2;4R"],
+    ["ab\x1b[1\x0b1\x0c\x1b[0mc\x1b[6n", "ab\x18\x0b\x0c\x1b[0mc", "\x1b[3;4R"],
+  ]) {
+    expectForEveryChunking(input, output, [reply]);
+    const { row, col } = await renderFirstRow(output);
+    expect(`\x1b[${Number(row) + 1};${Number(col) + 1}R`).toBe(reply);
+  }
+});
+
 test("output filter accepts exactly the configured sequence limit", () => {
   const filter = new OutputFilter({
     getCursorPosition: () => ({ row: 1, col: 1 }),
@@ -458,6 +471,7 @@ for (const [name, body, controls, position] of [
   ["after the overflow", "1111111111\r\n1\b", "\r\n\b", "2;3"],
   ["before an overflowing final byte", "1\n1111", "\n", "2;6"],
   ["before, at and after the overflow", "1\n1111\n1\n1", "\n\n\n", "4;6"],
+  ["(VT and FF) before, at and after the overflow", "1\x0b1111\x0c1\x0b1", "\x0b\x0c\x0b", "4;6"],
 ]) {
   test(`output filter executes C0 controls ${name} of an oversized CSI`, () => {
     for (const [end, forwarded] of [
@@ -490,7 +504,7 @@ test("output filter does not execute C0 controls inside an oversized OSC", () =>
 });
 
 async function renderFirstRow(data: string) {
-  const term = await createHeadlessTerminal({ cols: 8, rows: 2, replay: false });
+  const term = await createHeadlessTerminal({ cols: 8, rows: 4, replay: false });
   try {
     term.write(data);
     const state = term.getRenderState();
