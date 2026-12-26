@@ -25,7 +25,6 @@ export type PtyInputRuntimeOptions = {
   shouldClearSelection: () => boolean;
   clearSelection: () => void;
   syncOutputResetMs: number;
-  syncOutputResetSeq: string;
 };
 
 export type PtyInputRuntime = {

@@ -323,7 +323,6 @@ export function createResttyRuntime(options: ResttyRuntimeConfig): ResttyRuntime
   }
   const ptyTransport: PtyTransport = services.ptyTransport ?? createWebSocketPtyTransport();
   const SYNC_OUTPUT_RESET_MS = 1000;
-  const SYNC_OUTPUT_RESET_SEQ = "\x1b[?2026l";
   let lastCursorForCpr = { row: 1, col: 1 };
   function resolveCursorForCpr() {
     if (wasmHandle && wasmExports?.restty_active_cursor_x && wasmExports?.restty_active_cursor_y) {
@@ -562,7 +561,6 @@ export function createResttyRuntime(options: ResttyRuntimeConfig): ResttyRuntime
     shouldClearSelection: () => selectionState.active || selectionState.dragging,
     clearSelection,
     syncOutputResetMs: SYNC_OUTPUT_RESET_MS,
-    syncOutputResetSeq: SYNC_OUTPUT_RESET_SEQ,
   });
   const { sendKeyInput, sendPasteText } = ptyInputRuntime;
   const { sendPastePayloadFromDataTransfer, getCprPosition } = ptyInputRuntime;

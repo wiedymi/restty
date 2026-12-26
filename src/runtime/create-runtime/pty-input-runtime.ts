@@ -18,7 +18,6 @@ export function createPtyInputRuntime(options: PtyInputRuntimeOptions): PtyInput
     shouldClearSelection,
     clearSelection,
     syncOutputResetMs,
-    syncOutputResetSeq,
   } = options;
   let lastReportedPtyStatus = "";
   let lastReportedMouseStatus = "";
@@ -52,9 +51,8 @@ export function createPtyInputRuntime(options: PtyInputRuntimeOptions): PtyInput
     if (syncOutputResetTimer) return;
     syncOutputResetTimer = setTimeout(() => {
       syncOutputResetTimer = 0;
-      if (!inputHandler.isSynchronizedOutput()) return;
-      const sanitized = inputHandler.filterOutput(syncOutputResetSeq) || syncOutputResetSeq;
-      sendInput(sanitized, "pty");
+      // The frame held back is still marked dirty, so the render loop presents it.
+      inputHandler.releaseSynchronizedOutput();
     }, syncOutputResetMs);
   }
 

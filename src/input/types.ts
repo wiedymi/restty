@@ -190,6 +190,10 @@ export type InputHandler = {
   isFocusReporting: () => boolean;
   isAltScreen: () => boolean;
   isSynchronizedOutput: () => boolean;
+  /**
+   * End synchronized output locally without touching unfinished PTY sequences.
+   */
+  releaseSynchronizedOutput: () => void;
   isPromptClickEventsEnabled: () => boolean;
   encodePromptClickEvent: (cell: CellPosition) => string;
   /**
