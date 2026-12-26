@@ -90,6 +90,7 @@ function createInputHandlerStub(options: {
     isFocusReporting: () => false,
     isAltScreen: () => options.altScreen ?? true,
     isSynchronizedOutput: () => false,
+    releaseSynchronizedOutput: () => {},
     isPromptClickEventsEnabled: () => false,
     encodePromptClickEvent: () => "",
     sendMouseEvent: (kind) => options.sendMouseEvent(kind),

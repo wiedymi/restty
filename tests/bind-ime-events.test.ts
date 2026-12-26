@@ -71,6 +71,7 @@ function createInputHandlerStub(): InputHandler {
     isFocusReporting: () => false,
     isAltScreen: () => false,
     isSynchronizedOutput: () => false,
+    releaseSynchronizedOutput: () => {},
     isPromptClickEventsEnabled: () => false,
     encodePromptClickEvent: (_cell) => "",
     sendMouseEvent: (_kind, _event) => false,

@@ -430,6 +430,45 @@ test("output filter counts VT and FF like the terminal core", async () => {
   }
 });
 
+test("output filter releases synchronized output without touching an unfinished sequence", () => {
+  const notification = "\x1b]9;hi\x07";
+  for (const [sequence, output, notes] of [
+    [notification, "", ["hi"]],
+    ["\x1b[31m", "\x1b[?2026l\x1b[31m", []],
+    ["\x1b[1111\n1111m", "\x18\n", []],
+    ["\x1b]8;;111111\x07", "\x18", []],
+    ["\x1b]9;1\x1b\x1b[31m", "\x18\x1b[?2026l\x1b[31m", []],
+    ["\x1b7", "\x1b7", []],
+  ] as const) {
+    for (let split = 0; split <= sequence.length; split += 1) {
+      const bodies: string[] = [];
+      const filter = new OutputFilter({
+        getCursorPosition: () => ({ row: 1, col: 1 }),
+        sendReply: () => {},
+        mouse: new MouseController({
+          sendReply: () => {},
+          positionToCell: () => ({ row: 0, col: 0 }),
+        }),
+        onDesktopNotification: (note) => bodies.push(note.body),
+        maxSequenceLength: 8,
+      });
+      expect(filter.filter("\x1b[?2026h")).toBe("\x1b[?2026h");
+      let actual = filter.filter(sequence.slice(0, split));
+      filter.releaseSynchronizedOutput();
+      expect(filter.isSynchronizedOutput()).toBe(false);
+      actual += filter.filter(sequence.slice(split));
+      // A CSI forwarded before the release leaves the core reset to the next one.
+      const released = split === sequence.length ? output.replace("\x1b[?2026l", "") : output;
+      expect({ split, actual, bodies }).toEqual({ split, actual: released, bodies: [...notes] });
+      expect(filter.filter("\x1b[1m")).toBe(
+        actual.includes("\x1b[?2026l") ? "\x1b[1m" : "\x1b[?2026l\x1b[1m",
+      );
+      filter.releaseSynchronizedOutput();
+      expect(filter.filter("\x1b[1m")).toBe("\x1b[1m");
+    }
+  }
+});
+
 test("output filter accepts exactly the configured sequence limit", () => {
   const filter = new OutputFilter({
     getCursorPosition: () => ({ row: 1, col: 1 }),

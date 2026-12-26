@@ -64,6 +64,7 @@ export function createInputHandler(options: InputHandlerOptions = {}): InputHand
     isFocusReporting: () => filter.isFocusReporting(),
     isAltScreen: () => filter.isAltScreen(),
     isSynchronizedOutput: () => filter.isSynchronizedOutput(),
+    releaseSynchronizedOutput: () => filter.releaseSynchronizedOutput(),
     isPromptClickEventsEnabled: () => filter.isPromptClickEventsEnabled(),
     encodePromptClickEvent: (cell) => filter.encodePromptClickEvent(cell),
     sendMouseEvent: (kind, event) => mouse.sendMouseEvent(kind, event),
