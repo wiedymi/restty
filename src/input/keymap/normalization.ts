@@ -75,6 +75,24 @@ export function deriveBaseLayoutCodepoint(event: KeyboardEvent): number {
   return 0;
 }
 
+// The Common script holds letters that Latin layouts type too, such as the micro sign.
+const NON_LATIN_LETTER = /^(?![\p{Script=Latin}\p{Script=Common}])[\p{L}\p{M}]$/u;
+
+/**
+ * Key a Ctrl, Alt or Meta chord stands for. A letter of a non-Latin layout becomes
+ * the US character of its physical key; any other key is `event.key`.
+ */
+export function deriveChordKey(event: KeyboardEvent): string {
+  const key = event.key ?? "";
+  if (!event.ctrlKey && !event.altKey && !event.metaKey) return key;
+  if (!NON_LATIN_LETTER.test(key)) return key;
+  const base = deriveBaseLayoutCodepoint(event);
+  if (!base) return key;
+  const char = String.fromCodePoint(base);
+  if (!event.shiftKey) return char;
+  return SHIFTED_CODE_BY_CODE[event.code] ?? char.toUpperCase();
+}
+
 export function toCodepoints(text: string): number[] {
   const points: number[] = [];
   for (const ch of text) {

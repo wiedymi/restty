@@ -1,4 +1,5 @@
 import type { InputHandler } from "../../input";
+import { deriveChordKey } from "../../input/keymap/normalization";
 import type { RuntimeInteraction } from "./interaction-runtime/runtime.types";
 import type { PtyInputRuntime } from "./pty-input-runtime.types";
 import type { RuntimeControllerSharedState } from "./runtime-controller.state.types";
@@ -15,6 +16,14 @@ type CreateRuntimeControllerKeyboardOptions = {
   getCanvas: () => HTMLCanvasElement;
   copySelectionToClipboard: () => Promise<boolean>;
   KITTY_FLAG_REPORT_EVENTS: number;
+};
+
+// Text that beforeinput can repeat for a key already sent on keydown. It never carries modifiers.
+const BEFOREINPUT_SEQUENCE_BY_KEY: Record<string, "backspace" | "delete" | "enter"> = {
+  Backspace: "backspace",
+  Delete: "delete",
+  Del: "delete",
+  Enter: "enter",
 };
 
 export function attachRuntimeControllerKeyboardEvents(
@@ -39,6 +48,33 @@ export function attachRuntimeControllerKeyboardEvents(
     !event.metaKey &&
     (event.code === "Space" || event.key === " " || event.key === "Spacebar");
 
+  // macOS Option and AltGr select a character, so the key is text rather than an Alt chord.
+  const isAltComposedText = (event: KeyboardEvent) =>
+    event.key?.length === 1 &&
+    event.altKey &&
+    !event.metaKey &&
+    !event.isComposing &&
+    (options.isMacPlatform ? !event.ctrlKey : event.getModifierState?.("AltGraph"));
+
+  // Windows composes a character from Alt+numpad digits and inserts it when Alt is released.
+  const isAltNumpadDigit = (event: KeyboardEvent) =>
+    event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    /^Numpad\d$/.test(event.code) &&
+    /^\d$/.test(event.key);
+
+  const getKittyFlags = () => {
+    const { wasm, wasmHandle } = options.readState();
+    return wasm && wasmHandle ? wasm.getKittyKeyboardFlags(wasmHandle) : 0;
+  };
+
+  // The Kitty encoding reports composed keys itself, including repeats and releases.
+  const encodeKeyEvent = (event: KeyboardEvent) =>
+    getKittyFlags() === 0 && isAltComposedText(event)
+      ? event.key
+      : options.inputHandler.encodeKeyEvent(event);
+
   const shouldSkipKeyEvent = (event: KeyboardEvent) => {
     const imeActive =
       typeof document !== "undefined" && options.imeInput
@@ -54,7 +90,13 @@ export function attachRuntimeControllerKeyboardEvents(
     }
     if (target === options.imeInput) {
       if (options.interaction.imeState.composing || event.isComposing) return true;
-      if (!event.ctrlKey && !event.metaKey && event.key.length === 1 && !event.repeat) {
+      if (
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key.length === 1 &&
+        !event.repeat &&
+        (!event.altKey || isAltComposedText(event) || isAltNumpadDigit(event))
+      ) {
         return true;
       }
     }
@@ -74,7 +116,12 @@ export function attachRuntimeControllerKeyboardEvents(
     return false;
   };
 
+  // Held keys the program saw go down, by event.code. Only these report a release: modifiers
+  // can change while a key is held, so the keyup alone cannot tell.
+  const sentKeyCodes = new Set<string>();
+
   const onKeyDown = (event: KeyboardEvent) => {
+    if (!event.repeat) sentKeyCodes.delete(event.code);
     if (isMacInputSourceShortcut(event)) {
       if (hasInputFocus()) ensureImeInputFocus();
       return;
@@ -86,7 +133,7 @@ export function attachRuntimeControllerKeyboardEvents(
     const shared = options.readState();
     if (!shared.wasmReady || !shared.wasmHandle) return;
 
-    const key = event.key?.toLowerCase?.() ?? "";
+    const key = deriveChordKey(event).toLowerCase();
     const hasPrimaryShortcutModifier = options.isMacPlatform ? event.metaKey : event.ctrlKey;
     const wantsCopy =
       hasPrimaryShortcutModifier &&
@@ -108,43 +155,32 @@ export function attachRuntimeControllerKeyboardEvents(
         return;
       }
       event.preventDefault();
-      const seq = options.inputHandler.encodeKeyEvent(event);
-      if (seq) {
-        options.ptyInputRuntime.sendKeyInput(seq);
-      }
-      return;
     }
 
-    const seq = options.inputHandler.encodeKeyEvent(event);
+    const seq = encodeKeyEvent(event);
     if (seq) {
-      if (event.type === "keydown" && ["Backspace", "Delete", "Del", "Enter"].includes(event.key)) {
+      const beforeInputSequence = BEFOREINPUT_SEQUENCE_BY_KEY[event.key];
+      if (beforeInputSequence) {
         options.writeState({
-          lastKeydownSeq: seq,
+          lastKeydownSeq: options.inputHandler.sequences[beforeInputSequence],
           lastKeydownSeqAt: performance.now(),
         });
       }
       event.preventDefault();
+      sentKeyCodes.add(event.code);
       options.ptyInputRuntime.sendKeyInput(seq);
     }
   };
 
   const onKeyUp = (event: KeyboardEvent) => {
-    if (isMacInputSourceShortcut(event)) return;
-    const shared = options.readState();
-    if (!shared.wasm || !shared.wasmHandle) return;
-    if (
-      (shared.wasm.getKittyKeyboardFlags(shared.wasmHandle) & options.KITTY_FLAG_REPORT_EVENTS) ===
-      0
-    ) {
-      return;
-    }
-    if (shouldSkipKeyEvent(event)) return;
+    if (!sentKeyCodes.delete(event.code)) return;
+    if ((getKittyFlags() & options.KITTY_FLAG_REPORT_EVENTS) === 0) return;
     if (!hasInputFocus()) return;
     options.writeState({ isFocused: true });
     const nextShared = options.readState();
     if (!nextShared.wasmReady || !nextShared.wasmHandle) return;
 
-    const seq = options.inputHandler.encodeKeyEvent(event);
+    const seq = encodeKeyEvent(event);
     if (seq) {
       event.preventDefault();
       options.ptyInputRuntime.sendKeyInput(seq);

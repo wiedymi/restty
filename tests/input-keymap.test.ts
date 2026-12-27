@@ -74,6 +74,116 @@ test("default keymap keeps non-navigation command shortcuts local", () => {
   expect(encodeKeyEvent(keyEvent({ key: "d", code: "KeyD", metaKey: true }))).toBe("");
 });
 
+const MODIFIER_SETS = [
+  { code: 2, shiftKey: true },
+  { code: 3, altKey: true },
+  { code: 4, shiftKey: true, altKey: true },
+  { code: 5, ctrlKey: true },
+  { code: 6, shiftKey: true, ctrlKey: true },
+  { code: 7, altKey: true, ctrlKey: true },
+  { code: 8, shiftKey: true, altKey: true, ctrlKey: true },
+];
+
+test.each([
+  ["F1", "\x1bOP", "1", "P"],
+  ["F2", "\x1bOQ", "1", "Q"],
+  ["F3", "\x1bOR", "13", "~"],
+  ["F4", "\x1bOS", "1", "S"],
+  ["F5", "\x1b[15~", "15", "~"],
+  ["F6", "\x1b[17~", "17", "~"],
+  ["F7", "\x1b[18~", "18", "~"],
+  ["F8", "\x1b[19~", "19", "~"],
+  ["F9", "\x1b[20~", "20", "~"],
+  ["F10", "\x1b[21~", "21", "~"],
+  ["F11", "\x1b[23~", "23", "~"],
+  ["F12", "\x1b[24~", "24", "~"],
+  ["Insert", "\x1b[2~", "2", "~"],
+  ["Delete", "\x1b[3~", "3", "~"],
+  ["PageUp", "\x1b[5~", "5", "~"],
+  ["PageDown", "\x1b[6~", "6", "~"],
+  ["Home", "\x1b[H", "1", "H"],
+  ["End", "\x1b[F", "1", "F"],
+  ["ArrowUp", "\x1b[A", "1", "A"],
+  ["ArrowDown", "\x1b[B", "1", "B"],
+])("default keymap sends modifiers with %s", (key, plain, number, final) => {
+  expect(encodeKeyEvent(keyEvent({ key, code: key }))).toBe(plain);
+  for (const { code, ...modifiers } of MODIFIER_SETS) {
+    const seq = encodeKeyEvent(keyEvent({ key, code: key, ...modifiers }));
+    expect(seq).toBe(`\x1b[${number};${code}${final}`);
+    expect(mapKeyForPty(seq)).toBe(seq);
+  }
+});
+
+test.each([
+  // Hangul, Cyrillic, Greek, Hebrew and Thai layouts use the physical key.
+  ["ㅋ", "KeyZ", { ctrlKey: true }, "\x1a"],
+  ["ㅊ", "KeyC", { ctrlKey: true, altKey: true }, "\x1b\x03"],
+  ["ㅠ", "KeyB", { altKey: true }, "\x1bb"],
+  ["ㅃ", "KeyQ", { altKey: true, shiftKey: true }, "\x1bQ"],
+  ["с", "KeyC", { ctrlKey: true }, "\x03"],
+  ["ъ", "BracketRight", { ctrlKey: true }, "\x1d"],
+  ["Ю", "Period", { altKey: true, shiftKey: true }, "\x1b>"],
+  ["ψ", "KeyC", { ctrlKey: true }, "\x03"],
+  ["ב", "KeyC", { ctrlKey: true }, "\x03"],
+  ["ิ", "KeyB", { altKey: true }, "\x1bb"],
+  // Latin layouts use the typed character: AZERTY, Dvorak, Belgian, Hungarian.
+  ["a", "KeyQ", { ctrlKey: true }, "\x01"],
+  ["z", "KeyW", { altKey: true }, "\x1bz"],
+  ["é", "Digit2", { altKey: true }, "\x1bé"],
+  ["j", "KeyC", { ctrlKey: true }, "\x0a"],
+  ["µ", "Backslash", { altKey: true }, "\x1bµ"],
+  ["ő", "BracketLeft", { altKey: true }, "\x1bő"],
+  ["F", "KeyF", { altKey: true, shiftKey: true }, "\x1bF"],
+  // Without Ctrl or Alt the key is text.
+  ["ㅋ", "KeyZ", {}, "ㅋ"],
+  ["F", "KeyF", { shiftKey: true }, "F"],
+] as const)("default keymap encodes %s on %s with %o", (key, code, modifiers, expected) => {
+  expect(encodeKeyEvent(keyEvent({ key, code, ...modifiers }))).toBe(expected);
+});
+
+test("default keymap sends Ctrl+Shift+letter as CSI u for every letter", () => {
+  for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+    const upper = letter.toUpperCase();
+    const init = { key: upper, code: `Key${upper}`, ctrlKey: true, shiftKey: true };
+    const seq = `\x1b[${letter.charCodeAt(0)};6u`;
+    expect(encodeKeyEvent(keyEvent(init))).toBe(seq);
+    expect(mapKeyForPty(seq)).toBe(seq);
+    expect(encodeKeyEvent(keyEvent({ ...init, altKey: true }))).toBe(
+      `\x1b[${letter.charCodeAt(0)};8u`,
+    );
+  }
+});
+
+test.each([
+  // The letter is the typed one on Latin layouts (AZERTY, Dvorak), else the physical key.
+  ["A", "KeyQ", {}, "\x1b[97;6u"],
+  ["J", "KeyC", {}, "\x1b[106;6u"],
+  ["ㅋ", "KeyZ", {}, "\x1b[122;6u"],
+  ["ㅃ", "KeyQ", { altKey: true }, "\x1b[113;8u"],
+  ["Я", "KeyZ", {}, "\x1b[122;6u"],
+  // Shift only typed the character.
+  ["@", "Digit2", {}, "\x1b[64;5u"],
+  ["@", "Digit2", { altKey: true }, "\x1b[64;7u"],
+  ["_", "Minus", {}, "\x1f"],
+  ["_", "Minus", { altKey: true }, "\x1b\x1f"],
+  ["^", "Digit6", {}, "\x1e"],
+  ["?", "Slash", {}, "\x7f"],
+  [" ", "Space", {}, "\x00"],
+  // Caps Lock: on with Shift, on without Shift.
+  ["z", "KeyZ", {}, "\x1a"],
+  ["Z", "KeyZ", { shiftKey: false }, "\x1a"],
+  ["z", "KeyZ", { shiftKey: false }, "\x1a"],
+  ["@", "KeyQ", { shiftKey: false }, "\x00"],
+] as const)("default keymap encodes Ctrl+Shift with %s on %s, %o", (key, code, modifiers, seq) => {
+  const init = { key, code, ctrlKey: true, shiftKey: true, ...modifiers };
+  expect(encodeKeyEvent(keyEvent(init))).toBe(seq);
+});
+
+test("Ctrl+Shift+letter stays text when Ctrl combos are disabled", () => {
+  const event = keyEvent({ key: "Z", code: "KeyZ", ctrlKey: true, shiftKey: true });
+  expect(encodeKeyEvent(event, { enableCtrlCombos: false })).toBe("Z");
+});
+
 test("beforeinput delete events map to terminal-standard sequences", () => {
   expect(encodeBeforeInput(beforeInputEvent({ inputType: "deleteContentBackward" }))).toBe("\x7f");
   expect(encodeBeforeInput(beforeInputEvent({ inputType: "deleteContentForward" }))).toBe(
