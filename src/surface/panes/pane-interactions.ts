@@ -5,6 +5,20 @@ import type {
   ResttyPaneManager,
 } from "./types";
 
+function isPaneFocusElement(pane: ResttyPaneDefinition, target: EventTarget | null): boolean {
+  return target !== null && (target === pane.focusTarget || target === pane.imeInput);
+}
+
+/** Focus a pane, marking it here only when it already has DOM focus and no focus event follows. */
+export function focusPane(
+  pane: ResttyPaneDefinition & { focus: () => void },
+  markPaneFocused: (id: number) => void,
+): void {
+  const hadFocus = isPaneFocusElement(pane, document.activeElement);
+  pane.focus();
+  if (hadFocus) markPaneFocused(pane.id);
+}
+
 export function createPaneInteractions<TPane extends ResttyPaneDefinition>(options: {
   contextMenu: ResttyPaneContextMenuOptions<TPane> | null | undefined;
   contextMenuController: PaneContextMenuController<TPane> | null;
@@ -25,14 +39,26 @@ export function createPaneInteractions<TPane extends ResttyPaneDefinition>(optio
       container.removeEventListener("pointerdown", onPointerDown);
     });
 
-    const focusTarget = pane.focusTarget;
-    if (focusTarget) {
-      const onFocus = () => {
-        options.markPaneFocused(id);
-      };
-      focusTarget.addEventListener("focus", onFocus);
+    const { focusTarget, imeInput } = pane;
+    let leftWithWindow = false;
+    const onBlur = () => {
+      // The active element only stays in place when the whole window loses focus.
+      leftWithWindow = isPaneFocusElement(pane, document.activeElement);
+    };
+    const onFocus = (event: FocusEvent) => {
+      // The focus target and the IME input share one focus.
+      if (isPaneFocusElement(pane, event.relatedTarget)) return;
+      const returning = leftWithWindow && event.relatedTarget === null;
+      leftWithWindow = false;
+      if (!returning) options.markPaneFocused(id);
+    };
+    for (const target of [focusTarget, imeInput]) {
+      if (!target) continue;
+      target.addEventListener("focus", onFocus);
+      target.addEventListener("blur", onBlur);
       cleanupFns.push(() => {
-        focusTarget.removeEventListener("focus", onFocus);
+        target.removeEventListener("focus", onFocus);
+        target.removeEventListener("blur", onBlur);
       });
     }
 

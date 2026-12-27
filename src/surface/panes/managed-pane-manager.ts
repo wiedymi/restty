@@ -1,6 +1,7 @@
 import { type ResttyPaneManager } from "./types";
 import { createResttyPaneManager } from "./manager";
 import { createManagedPane } from "./managed-pane-create";
+import { focusPane } from "./pane-interactions";
 import { resolveManagedPaneContextMenu, resolveManagedPaneShortcuts } from "./managed-pane-options";
 import { getDefaultResttyRuntimeSession } from "../../runtime/core/session";
 import type { PaneSearchUiController } from "../search-ui";
@@ -43,7 +44,7 @@ export function createResttyManagedPaneManager(
     shortcuts,
     contextMenu,
     createPane: ({ id, sourcePane }) => {
-      const pane = createManagedPane({
+      const managedPane = createManagedPane({
         id,
         sourcePane,
         dom: {
@@ -59,6 +60,10 @@ export function createResttyManagedPaneManager(
           searchUiController.handleSearchState(id, state);
         },
       });
+      const pane: ResttyManagedPane = {
+        ...managedPane,
+        focus: () => focusPane(managedPane, manager.markPaneFocused),
+      };
       searchUiController.registerPane(pane);
 
       return pane;

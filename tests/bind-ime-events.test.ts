@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { InputHandler } from "../src/input";
+import { createRuntimeInteraction } from "../src/runtime/create-runtime/interaction-runtime";
 import { bindImeEvents } from "../src/runtime/create-runtime/interaction-runtime/bind-ime-events";
 
 type Listener = EventListenerOrEventListenerObject;
@@ -264,5 +265,49 @@ test("bindImeEvents does not suppress follow-up input when compositionend fires 
   );
 
   expect(sent).toEqual(["你"]);
+  expect(imeInput.value).toBe("");
+});
+
+test("compositionend with empty data sends the input value through the real binding", () => {
+  const sent: string[] = [];
+  const imeInput = new FakeTextArea();
+  const canvas = Object.assign(new FakeTextArea(), { style: {} });
+  const interaction = createRuntimeInteraction({
+    attachCanvasEvents: true,
+    touchSelectionMode: "off",
+    touchSelectionLongPressMs: 450,
+    touchSelectionMoveThresholdPx: 10,
+    imeInput: imeInput as unknown as HTMLTextAreaElement,
+    cleanupCanvasFns: [],
+    getCanvas: () => canvas as unknown as HTMLCanvasElement,
+    getCurrentDpr: () => 1,
+    getGridState: () => ({ cols: 80, rows: 24, cellW: 10, cellH: 20 }),
+    getLastRenderState: () => null,
+    getWasmReady: () => true,
+    getWasm: () => null,
+    getWasmHandle: () => 1,
+    getWasmExports: () => null,
+    updateLinkHover: () => {},
+    markNeedsRender: () => {},
+  });
+  interaction.bindCanvasEvents({
+    inputHandler: createInputHandlerStub(),
+    sendKeyInput: (text) => {
+      sent.push(text);
+    },
+    sendPasteText: () => {},
+    sendPastePayloadFromDataTransfer: () => false,
+    getLastKeydownSeq: () => "",
+    getLastKeydownSeqAt: () => 0,
+    keydownBeforeinputDedupeMs: 80,
+    openLink: () => {},
+  });
+
+  imeInput.value = "に";
+  imeInput.emit("compositionend", { data: "" } as CompositionEvent);
+  // A cancelled composition leaves the input empty.
+  imeInput.emit("compositionend", { data: "" } as CompositionEvent);
+
+  expect(sent).toEqual(["に"]);
   expect(imeInput.value).toBe("");
 });
