@@ -358,6 +358,20 @@ test("Cmd+C and Cmd+V on a Hangul layout are clipboard shortcuts on macOS", () =
   expect(harness.sent).toEqual([]);
 });
 
+test.each([true, false])("Ctrl+Shift+C copies a selection (selected: %p)", (selection) => {
+  const harness = createHarness({ selection });
+  harness.press({ key: "C", code: "KeyC", ctrlKey: true, shiftKey: true });
+  expect(harness.copies()).toBe(selection ? 1 : 0);
+  expect(harness.sent).toEqual(selection ? [] : ["\x1b[99;6u"]);
+});
+
+test("Ctrl+Shift+V is left to the browser paste", () => {
+  const harness = createHarness();
+  const init = { key: "V", code: "KeyV", ctrlKey: true, shiftKey: true };
+  expect(harness.keydown(init).defaultPrevented).toBe(false);
+  expect(harness.sent).toEqual([]);
+});
+
 test("Ctrl+C and Ctrl+V on a Hangul layout keep the clipboard shortcuts", () => {
   const harness = createHarness({ selection: true });
   harness.press({ key: "ㅊ", code: "KeyC", ctrlKey: true });

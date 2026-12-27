@@ -1,6 +1,6 @@
 import type { InputHandlerConfig } from "./types";
 import { encodeBeforeInputEvent } from "./keymap/before-input";
-import { ctrlCharForKey } from "./keymap/control";
+import { ctrlCharForKey, encodeCtrlShiftKey } from "./keymap/control";
 import { DEFAULT_CONFIG, sequences } from "./keymap/constants";
 import { encodeCommandNavigationKeyEvent, encodeDefaultKeyEvent } from "./keymap/default-mapping";
 import { encodeKittyKeyEvent } from "./keymap/kitty";
@@ -29,6 +29,8 @@ export function encodeKeyEvent(
   let seq = "";
 
   if (cfg.enableCtrlCombos && event.ctrlKey) {
+    const ctrlShiftSeq = encodeCtrlShiftKey(event, key);
+    if (ctrlShiftSeq) return ctrlShiftSeq;
     seq = ctrlCharForKey(key);
     if (event.altKey && seq) seq = `\x1b${seq}`;
   }

@@ -141,6 +141,49 @@ test.each([
   expect(encodeKeyEvent(keyEvent({ key, code, ...modifiers }))).toBe(expected);
 });
 
+test("default keymap sends Ctrl+Shift+letter as CSI u for every letter", () => {
+  for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+    const upper = letter.toUpperCase();
+    const init = { key: upper, code: `Key${upper}`, ctrlKey: true, shiftKey: true };
+    const seq = `\x1b[${letter.charCodeAt(0)};6u`;
+    expect(encodeKeyEvent(keyEvent(init))).toBe(seq);
+    expect(mapKeyForPty(seq)).toBe(seq);
+    expect(encodeKeyEvent(keyEvent({ ...init, altKey: true }))).toBe(
+      `\x1b[${letter.charCodeAt(0)};8u`,
+    );
+  }
+});
+
+test.each([
+  // The letter is the typed one on Latin layouts (AZERTY, Dvorak), else the physical key.
+  ["A", "KeyQ", {}, "\x1b[97;6u"],
+  ["J", "KeyC", {}, "\x1b[106;6u"],
+  ["ㅋ", "KeyZ", {}, "\x1b[122;6u"],
+  ["ㅃ", "KeyQ", { altKey: true }, "\x1b[113;8u"],
+  ["Я", "KeyZ", {}, "\x1b[122;6u"],
+  // Shift only typed the character.
+  ["@", "Digit2", {}, "\x1b[64;5u"],
+  ["@", "Digit2", { altKey: true }, "\x1b[64;7u"],
+  ["_", "Minus", {}, "\x1f"],
+  ["_", "Minus", { altKey: true }, "\x1b\x1f"],
+  ["^", "Digit6", {}, "\x1e"],
+  ["?", "Slash", {}, "\x7f"],
+  [" ", "Space", {}, "\x00"],
+  // Caps Lock: on with Shift, on without Shift.
+  ["z", "KeyZ", {}, "\x1a"],
+  ["Z", "KeyZ", { shiftKey: false }, "\x1a"],
+  ["z", "KeyZ", { shiftKey: false }, "\x1a"],
+  ["@", "KeyQ", { shiftKey: false }, "\x00"],
+] as const)("default keymap encodes Ctrl+Shift with %s on %s, %o", (key, code, modifiers, seq) => {
+  const init = { key, code, ctrlKey: true, shiftKey: true, ...modifiers };
+  expect(encodeKeyEvent(keyEvent(init))).toBe(seq);
+});
+
+test("Ctrl+Shift+letter stays text when Ctrl combos are disabled", () => {
+  const event = keyEvent({ key: "Z", code: "KeyZ", ctrlKey: true, shiftKey: true });
+  expect(encodeKeyEvent(event, { enableCtrlCombos: false })).toBe("Z");
+});
+
 test("beforeinput delete events map to terminal-standard sequences", () => {
   expect(encodeBeforeInput(beforeInputEvent({ inputType: "deleteContentBackward" }))).toBe("\x7f");
   expect(encodeBeforeInput(beforeInputEvent({ inputType: "deleteContentForward" }))).toBe(

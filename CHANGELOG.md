@@ -17,6 +17,7 @@ This project follows SemVer. While restty is pre-1.0, breaking public API change
 - Keep the grid stable while hidden and apply deferred sizing when the canvas becomes visible.
 - Draw the cursor across both cells of wide characters in WebGL2 and WebGPU.
 - Send Shift, Alt and Ctrl with F1-F12, Page Up, Page Down, Insert and Delete, send Alt+character as ESC plus the character, and use the physical key for Ctrl and Alt chords on non-Latin layouts.
+- Send Ctrl+Shift+letter as `CSI u` with its modifiers instead of the bare control character, matching Ghostty. Ctrl+Shift+Z no longer suspends the program.
 
 ### Internal
 

@@ -16,6 +16,18 @@ export function ctrlCharForKey(key: string): string {
   return "";
 }
 
+/**
+ * CSI u form of the Ctrl chords whose Shift a control character would lose.
+ * Letters are sent in lowercase with Shift, `@` as itself without the Shift that typed it.
+ */
+export function encodeCtrlShiftKey(event: KeyboardEvent, key: string): string {
+  if (!event.shiftKey) return "";
+  if (key === "@") return `\x1b[64;${modifierCode(event) - 1}u`;
+  // Caps Lock with Shift types a lowercase letter, which stays a control character.
+  if (!/^[A-Z]$/.test(key)) return "";
+  return `\x1b[${key.toLowerCase().charCodeAt(0)};${modifierCode(event)}u`;
+}
+
 export function modifierCode(event: KeyboardEvent): number {
   let mod = 1;
   if (event.shiftKey) mod += 1;
