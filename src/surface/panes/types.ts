@@ -40,6 +40,8 @@ export type ResttyPaneDefinition = {
   container: HTMLDivElement;
   /** Element to receive focus when the pane is activated. */
   focusTarget?: HTMLElement | null;
+  /** Hidden input that holds focus while typing in the pane. */
+  imeInput?: HTMLElement | null;
 };
 
 /**

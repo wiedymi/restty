@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createPaneInteractions } from "../src/surface/panes/pane-interactions";
+import { createPaneInteractions, focusPane } from "../src/surface/panes/pane-interactions";
 import type {
   ResttyPaneContextMenuOptions,
   ResttyPaneDefinition,
@@ -152,4 +152,119 @@ test("createPaneInteractions opens context menu for non-prevented events", () =>
   expect(showCalls).toBe(1);
   expect(event.prevented()).toBe(true);
   expect(event.stopped()).toBe(true);
+});
+
+function withActiveElement(run: (setActive: (element: unknown) => void) => void): void {
+  const originalDocument = globalThis.document;
+  const fakeDocument = { activeElement: null as unknown };
+  globalThis.document = fakeDocument as unknown as Document;
+  try {
+    run((element) => {
+      fakeDocument.activeElement = element;
+    });
+  } finally {
+    globalThis.document = originalDocument;
+  }
+}
+
+test("createPaneInteractions marks the pane when its canvas or IME input gains focus", () => {
+  const focusTarget = new FakeDiv();
+  const imeInput = new FakeDiv();
+  const marked: number[] = [];
+  const interactions = createPaneInteractions({
+    contextMenu: null,
+    contextMenuController: null,
+    getManager: () => ({}) as ResttyPaneManager<ResttyPaneDefinition>,
+    markPaneFocused: (id) => {
+      marked.push(id);
+    },
+  });
+  interactions.bindPaneInteractions({
+    id: 3,
+    container: new FakeDiv() as unknown as HTMLDivElement,
+    focusTarget: focusTarget as unknown as HTMLElement,
+    imeInput: imeInput as unknown as HTMLElement,
+  });
+
+  focusTarget.emit("focus", { relatedTarget: null } as FocusEvent);
+  imeInput.emit("focus", { relatedTarget: null } as FocusEvent);
+  expect(marked).toEqual([3, 3]);
+
+  // Moving between the two is not a new focus.
+  imeInput.emit("focus", { relatedTarget: focusTarget } as unknown as FocusEvent);
+  focusTarget.emit("focus", { relatedTarget: imeInput } as unknown as FocusEvent);
+  expect(marked).toEqual([3, 3]);
+
+  interactions.cleanupPaneInteractions(3);
+  imeInput.emit("focus", { relatedTarget: null } as FocusEvent);
+  expect(marked).toEqual([3, 3]);
+});
+
+test("returning to the window does not mark the pane again", () => {
+  withActiveElement((setActive) => {
+    const imeInput = new FakeDiv();
+    const marked: number[] = [];
+    createPaneInteractions({
+      contextMenu: null,
+      contextMenuController: null,
+      getManager: () => ({}) as ResttyPaneManager<ResttyPaneDefinition>,
+      markPaneFocused: (id) => {
+        marked.push(id);
+      },
+    }).bindPaneInteractions({
+      id: 3,
+      container: new FakeDiv() as unknown as HTMLDivElement,
+      imeInput: imeInput as unknown as HTMLElement,
+    });
+
+    // Window blur keeps the input as document.activeElement.
+    setActive(imeInput);
+    imeInput.emit("blur", { relatedTarget: null } as FocusEvent);
+    imeInput.emit("focus", { relatedTarget: null } as FocusEvent);
+    expect(marked).toEqual([]);
+
+    // Focus moving out of the pane and back marks it.
+    setActive(null);
+    imeInput.emit("blur", { relatedTarget: null } as FocusEvent);
+    setActive(imeInput);
+    imeInput.emit("focus", { relatedTarget: null } as FocusEvent);
+    expect(marked).toEqual([3]);
+  });
+});
+
+test("focusPane marks a pane once whether or not it already has DOM focus", () => {
+  withActiveElement((setActive) => {
+    const imeInput = new FakeDiv();
+    const marked: number[] = [];
+    const markPaneFocused = (id: number) => {
+      marked.push(id);
+    };
+    let focusable = false;
+    const pane = {
+      id: 3,
+      container: new FakeDiv() as unknown as HTMLDivElement,
+      imeInput: imeInput as unknown as HTMLElement,
+      focus: () => {
+        if (!focusable || document.activeElement === pane.imeInput) return;
+        setActive(imeInput);
+        imeInput.emit("focus", { relatedTarget: null } as FocusEvent);
+      },
+    };
+    createPaneInteractions({
+      contextMenu: null,
+      contextMenuController: null,
+      getManager: () => ({}) as ResttyPaneManager<ResttyPaneDefinition>,
+      markPaneFocused,
+    }).bindPaneInteractions(pane);
+
+    focusPane(pane, markPaneFocused);
+    expect(marked).toEqual([]);
+
+    focusable = true;
+    focusPane(pane, markPaneFocused);
+    expect(marked).toEqual([3]);
+
+    focusPane(pane, markPaneFocused);
+    expect(marked).toEqual([3, 3]);
+  });
 });
