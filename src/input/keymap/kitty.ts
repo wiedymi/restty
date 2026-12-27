@@ -1,4 +1,5 @@
 import { sequences } from "./constants";
+import { FUNCTION_KEYS, type KeySequence } from "./function-keys";
 import {
   deriveBaseLayoutCodepoint,
   deriveShiftedCodepoint,
@@ -12,27 +13,12 @@ const KITTY_FLAG_REPORT_ALTERNATE = 1 << 2;
 const KITTY_FLAG_REPORT_ALL = 1 << 3;
 const KITTY_FLAG_REPORT_ASSOCIATED_TEXT = 1 << 4;
 
-type KittyKey = {
-  code: number;
-  final: string;
-};
-
-const KITTY_SPECIAL_KEYS: Record<string, KittyKey> = {
+const KITTY_SPECIAL_KEYS: Record<string, KeySequence> = {
+  ...FUNCTION_KEYS,
   Escape: { code: 27, final: "u" },
   Enter: { code: 13, final: "u" },
   Tab: { code: 9, final: "u" },
   Backspace: { code: 127, final: "u" },
-  Insert: { code: 2, final: "~" },
-  Delete: { code: 3, final: "~" },
-  Del: { code: 3, final: "~" },
-  ArrowLeft: { code: 1, final: "D" },
-  ArrowRight: { code: 1, final: "C" },
-  ArrowUp: { code: 1, final: "A" },
-  ArrowDown: { code: 1, final: "B" },
-  PageUp: { code: 5, final: "~" },
-  PageDown: { code: 6, final: "~" },
-  Home: { code: 1, final: "H" },
-  End: { code: 1, final: "F" },
   CapsLock: { code: 57358, final: "u" },
   ScrollLock: { code: 57359, final: "u" },
   NumLock: { code: 57360, final: "u" },
@@ -40,18 +26,6 @@ const KITTY_SPECIAL_KEYS: Record<string, KittyKey> = {
   Pause: { code: 57362, final: "u" },
   ContextMenu: { code: 57363, final: "u" },
   Menu: { code: 57363, final: "u" },
-  F1: { code: 1, final: "P" },
-  F2: { code: 1, final: "Q" },
-  F3: { code: 13, final: "~" },
-  F4: { code: 1, final: "S" },
-  F5: { code: 15, final: "~" },
-  F6: { code: 17, final: "~" },
-  F7: { code: 18, final: "~" },
-  F8: { code: 19, final: "~" },
-  F9: { code: 20, final: "~" },
-  F10: { code: 21, final: "~" },
-  F11: { code: 23, final: "~" },
-  F12: { code: 24, final: "~" },
   F13: { code: 57376, final: "u" },
   F14: { code: 57377, final: "u" },
   F15: { code: 57378, final: "u" },
@@ -66,7 +40,7 @@ const KITTY_SPECIAL_KEYS: Record<string, KittyKey> = {
   F24: { code: 57387, final: "u" },
 };
 
-const KITTY_KEYPAD_BY_CODE: Record<string, KittyKey> = {
+const KITTY_KEYPAD_BY_CODE: Record<string, KeySequence> = {
   Numpad0: { code: 57399, final: "u" },
   Numpad1: { code: 57400, final: "u" },
   Numpad2: { code: 57401, final: "u" },

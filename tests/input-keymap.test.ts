@@ -74,6 +74,73 @@ test("default keymap keeps non-navigation command shortcuts local", () => {
   expect(encodeKeyEvent(keyEvent({ key: "d", code: "KeyD", metaKey: true }))).toBe("");
 });
 
+const MODIFIER_SETS = [
+  { code: 2, shiftKey: true },
+  { code: 3, altKey: true },
+  { code: 4, shiftKey: true, altKey: true },
+  { code: 5, ctrlKey: true },
+  { code: 6, shiftKey: true, ctrlKey: true },
+  { code: 7, altKey: true, ctrlKey: true },
+  { code: 8, shiftKey: true, altKey: true, ctrlKey: true },
+];
+
+test.each([
+  ["F1", "\x1bOP", "1", "P"],
+  ["F2", "\x1bOQ", "1", "Q"],
+  ["F3", "\x1bOR", "13", "~"],
+  ["F4", "\x1bOS", "1", "S"],
+  ["F5", "\x1b[15~", "15", "~"],
+  ["F6", "\x1b[17~", "17", "~"],
+  ["F7", "\x1b[18~", "18", "~"],
+  ["F8", "\x1b[19~", "19", "~"],
+  ["F9", "\x1b[20~", "20", "~"],
+  ["F10", "\x1b[21~", "21", "~"],
+  ["F11", "\x1b[23~", "23", "~"],
+  ["F12", "\x1b[24~", "24", "~"],
+  ["Insert", "\x1b[2~", "2", "~"],
+  ["Delete", "\x1b[3~", "3", "~"],
+  ["PageUp", "\x1b[5~", "5", "~"],
+  ["PageDown", "\x1b[6~", "6", "~"],
+  ["Home", "\x1b[H", "1", "H"],
+  ["End", "\x1b[F", "1", "F"],
+  ["ArrowUp", "\x1b[A", "1", "A"],
+  ["ArrowDown", "\x1b[B", "1", "B"],
+])("default keymap sends modifiers with %s", (key, plain, number, final) => {
+  expect(encodeKeyEvent(keyEvent({ key, code: key }))).toBe(plain);
+  for (const { code, ...modifiers } of MODIFIER_SETS) {
+    const seq = encodeKeyEvent(keyEvent({ key, code: key, ...modifiers }));
+    expect(seq).toBe(`\x1b[${number};${code}${final}`);
+    expect(mapKeyForPty(seq)).toBe(seq);
+  }
+});
+
+test.each([
+  // Hangul, Cyrillic, Greek, Hebrew and Thai layouts use the physical key.
+  ["ㅋ", "KeyZ", { ctrlKey: true }, "\x1a"],
+  ["ㅊ", "KeyC", { ctrlKey: true, altKey: true }, "\x1b\x03"],
+  ["ㅠ", "KeyB", { altKey: true }, "\x1bb"],
+  ["ㅃ", "KeyQ", { altKey: true, shiftKey: true }, "\x1bQ"],
+  ["с", "KeyC", { ctrlKey: true }, "\x03"],
+  ["ъ", "BracketRight", { ctrlKey: true }, "\x1d"],
+  ["Ю", "Period", { altKey: true, shiftKey: true }, "\x1b>"],
+  ["ψ", "KeyC", { ctrlKey: true }, "\x03"],
+  ["ב", "KeyC", { ctrlKey: true }, "\x03"],
+  ["ิ", "KeyB", { altKey: true }, "\x1bb"],
+  // Latin layouts use the typed character: AZERTY, Dvorak, Belgian, Hungarian.
+  ["a", "KeyQ", { ctrlKey: true }, "\x01"],
+  ["z", "KeyW", { altKey: true }, "\x1bz"],
+  ["é", "Digit2", { altKey: true }, "\x1bé"],
+  ["j", "KeyC", { ctrlKey: true }, "\x0a"],
+  ["µ", "Backslash", { altKey: true }, "\x1bµ"],
+  ["ő", "BracketLeft", { altKey: true }, "\x1bő"],
+  ["F", "KeyF", { altKey: true, shiftKey: true }, "\x1bF"],
+  // Without Ctrl or Alt the key is text.
+  ["ㅋ", "KeyZ", {}, "ㅋ"],
+  ["F", "KeyF", { shiftKey: true }, "F"],
+] as const)("default keymap encodes %s on %s with %o", (key, code, modifiers, expected) => {
+  expect(encodeKeyEvent(keyEvent({ key, code, ...modifiers }))).toBe(expected);
+});
+
 test("beforeinput delete events map to terminal-standard sequences", () => {
   expect(encodeBeforeInput(beforeInputEvent({ inputType: "deleteContentBackward" }))).toBe("\x7f");
   expect(encodeBeforeInput(beforeInputEvent({ inputType: "deleteContentForward" }))).toBe(

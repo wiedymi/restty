@@ -132,3 +132,28 @@ test("kitty report_all keeps lock keys available", () => {
   );
   expect(seq).toBe("\x1b[57358u");
 });
+
+test.each([
+  ["F1", "1", "P"],
+  ["F2", "1", "Q"],
+  ["F3", "13", "~"],
+  ["F4", "1", "S"],
+  ["F5", "15", "~"],
+  ["F12", "24", "~"],
+  ["Insert", "2", "~"],
+  ["Delete", "3", "~"],
+  ["PageUp", "5", "~"],
+  ["PageDown", "6", "~"],
+  ["Home", "1", "H"],
+  ["ArrowLeft", "1", "D"],
+])("kitty encodes %s with and without modifiers", (key, number, final) => {
+  const plain = encodeKeyEvent(keyEvent({ key, code: key }), undefined, KITTY_FLAG_DISAMBIGUATE);
+  expect(plain).toBe(final === "~" ? `\x1b[${number}~` : `\x1b[${final}`);
+  const ctrl = keyEvent({ key, code: key, ctrlKey: true });
+  expect(encodeKeyEvent(ctrl, undefined, KITTY_FLAG_DISAMBIGUATE)).toBe(`\x1b[${number};5${final}`);
+});
+
+test("kitty reports a non-Latin chord by its physical key", () => {
+  const event = keyEvent({ key: "ㅋ", code: "KeyZ", altKey: true });
+  expect(encodeKeyEvent(event, undefined, KITTY_FLAG_DISAMBIGUATE)).toBe("\x1b[122;3u");
+});
